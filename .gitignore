@@ -1,0 +1,9 @@
+# Downloaded geckodriver / browser drivers (platform-specific, not source)
+.drivers/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/

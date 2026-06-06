@@ -2,6 +2,8 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 import json
+import os
+import shutil
 import time
 import requests
 import tkinter as tk
@@ -9,6 +11,7 @@ from tkinter import simpledialog
 import webbrowser
 
 from selenium.webdriver.firefox.options import Options
+from selenium.webdriver.firefox.service import Service
 
 try:
     from BeautifulSoup import BeautifulSoup
@@ -19,9 +22,38 @@ HOST = "https://www.ticketswap.com"
 
 class TicketSwapMe:
     def __init__(self):
-        self.driver = webdriver.Firefox()
+        self.driver = webdriver.Firefox(
+            service=self._build_service(),
+            options=self._build_options(),
+        )
         self.login()
         self.has_tickets = False
+
+    @staticmethod
+    def _build_options():
+        options = Options()
+        # Point Selenium at the real Firefox binary. The snap shim
+        # (/snap/bin/firefox -> /usr/bin/snap) is not a launchable
+        # executable for a non-snap geckodriver.
+        firefox_bin = shutil.which("firefox")
+        if firefox_bin:
+            firefox_bin = os.path.realpath(firefox_bin)
+            if os.path.exists(firefox_bin):
+                options.binary_location = firefox_bin
+        return options
+
+    @staticmethod
+    def _build_service():
+        # Prefer a project-local geckodriver. The snap-confined
+        # geckodriver in PATH cannot launch the deb Firefox and fails
+        # with "binary is not a Firefox executable". Falling back to None
+        # lets Selenium Manager resolve a driver automatically.
+        local = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), ".drivers", "geckodriver"
+        )
+        if os.path.exists(local):
+            return Service(executable_path=local)
+        return Service()
 
     def login(self):
         username = 'insert facebook email here'
